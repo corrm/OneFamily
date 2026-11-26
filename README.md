@@ -26,6 +26,7 @@
 - [Supported Controllers](#supported-controllers)
 - [System Requirements](#system-requirements)
 - [Quick Start / Installation](#quick-start--installation)
+- [Troubleshooting](#troubleshooting)
 - [Bug Reports & Requesting New Controllers](#bug-reports--requesting-new-controllers)
 - [Building from Source](#building-from-source)
 - [Credits & Acknowledgements](#credits--acknowledgements)
@@ -187,6 +188,16 @@ Unlike traditional game-specific hooks that only intercept inputs inside running
 
 4. **Customize & Calibrate:**
    - Launch **OneFamily Companion** anytime to calibrate stick drift, test vibration, remap HID buttons, or adjust settings. Changes apply in real time!
+
+---
+
+## Troubleshooting
+
+### Connected, but no input after a boot
+
+On firmware versions without a verified static kernel table (for example FW 12.00) the DualSense runs in safe 10-byte report mode. If the controller reconnects on its own while the console is booting, that connection can land while the daemon is still initialising, and it stops sending input: the pad is registered, the **"DualSense Wireless (Player 1)"** notification appears, but no button or stick ever reaches the console.
+
+Power-cycle the controller once the XMB is up - hold **PS** for ~10 seconds until the lightbar goes off, then press **PS** - and the fresh connection streams normally. USB controllers are not affected. Reported in [#120](https://github.com/ChiricoG/OneFamily/issues/120).
 
 ---
 
