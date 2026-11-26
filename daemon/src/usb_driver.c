@@ -1312,7 +1312,11 @@ static int scan_and_open(void) {
 
                 // If device exposed a secondary composite boot keyboard interface (e.g. 8BitDo dongles),
                 // detach and claim it so Orbis OS ukbd driver will not recognize it as a keyboard.
-                if (det.kbd_interface_num != 0xFF) {
+                // Controllers already identified by VID/PID/descriptor can be handled right away;
+                // the generic HID fallback is only a candidate at this point (it may be a plain
+                // keyboard or a headset with media keys), so its keyboard interface is claimed
+                // further down, after generic_hid_setup() accepts the device.
+                if (det.kbd_interface_num != 0xFF && det.type != CONTROLLER_GENERIC_HID) {
                     if (p_sceUsbdDetachKernelDriver) {
                         int dkr = p_sceUsbdDetachKernelDriver(h, det.kbd_interface_num);
                         daemon_log(LOG_LEVEL_INFO, "Secondary Keyboard IF %d DetachKernelDriver = 0x%08X", det.kbd_interface_num, dkr);
@@ -1370,6 +1374,24 @@ static int scan_and_open(void) {
                             g_usb_state.connected = false;
                             found = 0;
                             continue;
+                        }
+                    }
+
+                    // Generic HID: claim the composite keyboard interface only now that the device
+                    // is confirmed to be a gamepad. Doing it before validation detached Orbis ukbd
+                    // from real keyboards and USB headsets, and DetachKernelDriver cannot be undone
+                    // from userland, so those devices stayed dead for the rest of the bus session.
+                    if (det.type == CONTROLLER_GENERIC_HID && det.kbd_interface_num != 0xFF) {
+                        if (p_sceUsbdDetachKernelDriver) {
+                            int dkr = p_sceUsbdDetachKernelDriver(h, det.kbd_interface_num);
+                            daemon_log(LOG_LEVEL_INFO, "Secondary Keyboard IF %d DetachKernelDriver = 0x%08X", det.kbd_interface_num, dkr);
+                        }
+                        if (p_sceUsbdClaimInterface) {
+                            int ckr = p_sceUsbdClaimInterface(h, det.kbd_interface_num);
+                            daemon_log(LOG_LEVEL_INFO, "Secondary Keyboard IF %d ClaimInterface = 0x%08X", det.kbd_interface_num, ckr);
+                            if (ckr == 0) {
+                                s_claimed_kbd_interface = det.kbd_interface_num;
+                            }
                         }
                     }
 
